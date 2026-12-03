@@ -326,14 +326,18 @@ on them. **[finding]** = derived by formal (runes) analysis of the code.
 - **[decided]** Hooks are **fields on the engine types**. The zero-arg
   constructors in `api/v0/engine-data` may change, because they are not a
   promise to clients.
-- **[finding]** Each engine has **one pre-hook slot and one post-hook slot**.
-  The draft separate methods `-pre-eval-hook` / `-post-eval-hook` stay as
-  drafted. Installing again overwrites. Multiple hooks would only uniquely
-  offer composition by installers who don't know about each other, which is
-  out of scope under narrow access. Anything else (ordering, per-hook tokens,
-  isolating a failing hook) is a composite fn built outside the engines. Pre/post
-  pairing is correct by construction as long as both come from one installer;
-  `profile-eval` is the only installer.
+- **[finding]** Each engine has **one pre-hook slot and one post-hook
+  slot**.  The draft separate methods `-pre-eval-hook` /
+  `-post-eval-hook` stay as drafted. Installing a hook on an engine
+  which already has a hook throws. This avoids committing the
+  interface to either replacement or accrual, and supporting either
+  for users means a change will break all of those users. Refusing to
+  choose now is throwing. Multiple hooks would only uniquely offer
+  composition by installers who don't know about each other, which is
+  out of scope under narrow access. Anything else (ordering, per-hook
+  tokens, isolating a failing hook) is a composite fn built outside
+  the engines. Pre/post pairing is correct by construction as long as
+  both come from one installer; `profile-eval` is the only installer.
 
 ## What a hook observes (the "subject")
 
@@ -468,7 +472,7 @@ on them. **[finding]** = derived by formal (runes) analysis of the code.
 
 | Question | Answer |
 |---|---|
-| Installing twice: both, or overwrite? | Overwrite. One pre slot, one post slot; compose outside if ever needed. |
+| Installing twice: both, or overwrite? | Neither. Throw on invocation when an engine with a hook has install called on it. This avoids taking a choice either way that callers can build a dependency on. |
 | If both, what order? | N/A at the engine. A composite controls its own order (pre in order, post in reverse). |
 | Hooks for specific nodes only? | The hook receives event + path + node; `profile-eval` filters. Engines don't match. |
 | What info does the hook get? | `subject` (event, path, node, index) for pre; plus token and result for post. **[proposed]** |
